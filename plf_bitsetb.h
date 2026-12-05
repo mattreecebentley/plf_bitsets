@@ -330,8 +330,10 @@ public:
 
 
 
-	PLF_CONSTFUNC void flip(const size_type index) PLF_NOEXCEPT
+	PLF_CONSTFUNC void flip(const size_type index)
 	{
+		if PLF_CONSTEXPR (hardened) check_index_is_within_size(index);
+
 		buffer[index / PLF_TYPE_BITWIDTH] ^= storage_type(1) << (index % PLF_TYPE_BITWIDTH);
 	}
 
@@ -747,14 +749,33 @@ public:
  	{
 		if PLF_CONSTEXPR (!user_supplied_buffer)
 		{
-			storage_type *new_buffer = PLF_ALLOCATE(allocator_type, *this, PLF_ARRAY_CAPACITY_CALC(new_size), buffer);
+			const size_type new_word_size = PLF_ARRAY_CAPACITY_CALC(new_size);
+			storage_type *new_buffer = PLF_ALLOCATE(allocator_type, *this, new_word_size, buffer);
 			std::uninitialized_copy(buffer, buffer + PLF_ARRAY_CAPACITY_CALC((new_size > total_size) ? total_size : new_size), new_buffer);
+
+			if (new_size > total_size)
+			{
+				const size_type current_word_size = PLF_ARRAY_CAPACITY_CALC(total_size);
+				std::uninitialized_copy(buffer, buffer + current_word_size, new_buffer);
+
+				#ifdef PLF_CPP20_SUPPORT
+					if PLF_CONSTEVAL
+					{
+						std::fill_n(new_buffer + current_word_size, new_word_size - current_word_size, 0);
+					}
+					else
+				#endif
+				{
+					std::memset(new_buffer + current_word_size, 0, (new_word_size - current_word_size) * sizeof(storage_type));
+				}
+			}
+
 			PLF_DEALLOCATE(allocator_type, *this, buffer, PLF_ARRAY_CAPACITY);
 			buffer = new_buffer;
 		}
 
-		if (new_size > total_size) reset_range(total_size, new_size);
 		total_size = new_size;
+		if (new_size > total_size) reset_range(total_size, new_size);
 
 		if (total_size != 0) set_overflow_to_zero(); // Only once total_size is the new size: with the old size this wrote past the end of a smaller new buffer, and left the bits past the new size set
  	}

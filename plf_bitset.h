@@ -313,6 +313,8 @@ public:
 
 	PLF_CONSTFUNC void flip(const size_type index)
 	{
+		if PLF_CONSTEXPR (hardened) check_index_is_within_size(index);
+
 		buffer[index / PLF_TYPE_BITWIDTH] ^= storage_type(1) << (index % PLF_TYPE_BITWIDTH);
 	}
 
