@@ -31,8 +31,8 @@
 
 
 
-#define PLF_TYPE_BITWIDTH (sizeof(storage_type) * 8)
 #define PLF_ARRAY_CAPACITY_CALC(bitset_size) ((bitset_size + PLF_TYPE_BITWIDTH - 1) / PLF_TYPE_BITWIDTH) // ie. round up to nearest unit of storage
+#define PLF_TYPE_BITWIDTH (sizeof(storage_type) * 8)
 #define PLF_ARRAY_CAPACITY ((total_size + PLF_TYPE_BITWIDTH - 1) / PLF_TYPE_BITWIDTH)
 #define PLF_ARRAY_CAPACITY_BITS (PLF_ARRAY_CAPACITY * PLF_TYPE_BITWIDTH)
 #define PLF_ARRAY_CAPACITY_BYTES (PLF_ARRAY_CAPACITY * sizeof(storage_type))
@@ -1083,33 +1083,10 @@ public:
 			typedef char char_type;
 			std::basic_string<char> temp(total_size, zero);
 	#endif
-		#ifdef PLF_64BIT_SUPPORT
-			if PLF_CONSTEXPR_NOT_CONSTEVAL(sizeof(zero) == 1)
-			{
-				bits_to_chars<true, storage_type>(buffer, &temp[0], zero, one, total_size);
-				return temp;
-			}
-		#endif
 
-		one -= zero;
-
-		for (size_type index = 0, end = PLF_ARRAY_CAPACITY; index != end; ++index)
-		{
- 			if (buffer[index] != 0)
- 			{
- 				const size_type string_index = index * PLF_TYPE_BITWIDTH;
- 				const storage_type value = buffer[index];
-
-				for (storage_type subindex = 0, sub_end = PLF_TYPE_BITWIDTH; subindex != sub_end && (string_index + subindex) != total_size; ++subindex)
-				{
-					temp[total_size - (string_index + subindex + 1)] = zero + static_cast<char_type>(((value >> subindex) & storage_type(1)) * one);
-				}
-			}
-		}
-
+		bits_to_chars<true, storage_type, char_type>(buffer, &temp[0], zero, one, total_size);
 		return temp;
 	}
-
 
 
 
@@ -1124,30 +1101,8 @@ public:
 			typedef char char_type;
 			std::basic_string<char> temp(total_size, zero);
 	#endif
-		#ifdef PLF_64BIT_SUPPORT
-			if PLF_CONSTEXPR_NOT_CONSTEVAL(sizeof(zero) == 1)
-			{
-				bits_to_chars<false, storage_type>(buffer, &temp[0], zero, one, total_size);
-				return temp;
-			}
-		#endif
 
-		one -= zero;
-
-		for (size_type index = 0, end = PLF_ARRAY_CAPACITY; index != end; ++index)
-		{
- 			if (buffer[index] != 0)
- 			{
- 				const size_type string_index = index * PLF_TYPE_BITWIDTH;
- 				const storage_type value = buffer[index];
-
-				for (storage_type subindex = 0, sub_end = PLF_TYPE_BITWIDTH; subindex != sub_end && (string_index + subindex) != total_size; ++subindex)
-				{
-					temp[string_index + subindex] = zero + static_cast<char_type>(((value >> subindex) & storage_type(1)) * one);
-				}
-			}
-		}
-
+		bits_to_chars<false, storage_type, char_type>(buffer, &temp[0], zero, one, total_size);
 		return temp;
 	}
 
@@ -1275,15 +1230,12 @@ namespace std
 }
 
 
-#undef PLF_TYPE_BITWIDTH
 #undef PLF_ARRAY_CAPACITY_CALC
-#undef PLF_ARRAY_CAPACITY
-#undef PLF_ARRAY_CAPACITY_BITS
-#undef PLF_ARRAY_CAPACITY_BYTES
 
 
 #ifdef PLF_BITSETB_DEFINES
 	#include "plf_tools_undef.h"
+	#undef PLF_BITSETB_DEFINES
 #endif
 
 
